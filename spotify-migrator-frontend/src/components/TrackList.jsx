@@ -3,6 +3,10 @@ import TrackCard from './TrackCard.jsx';
 import LoadingSpinner from './LoadingSpinner.jsx';
 import ErrorMessage from './ErrorMessage.jsx';
 
+function stripHtml(html) {
+  return html.replace(/<[^>]*>/g, '');
+}
+
 // Playlist header banner + scrollable list of tracks
 export default function TrackList() {
   const { selectedPlaylist, tracks, loadingTracks, trackError, selectPlaylist } =
@@ -47,10 +51,9 @@ export default function TrackList() {
             {selectedPlaylist.name}
           </h1>
           {selectedPlaylist.description && (
-            <p
-              className="mt-1 text-sm text-spotify-lightgray"
-              dangerouslySetInnerHTML={{ __html: selectedPlaylist.description }}
-            />
+            <p className="mt-1 text-sm text-spotify-lightgray">
+              {stripHtml(selectedPlaylist.description)}
+            </p>
           )}
           <p className="mt-1 text-sm text-spotify-lightgray">
             {selectedPlaylist.items?.total ?? 0} songs
