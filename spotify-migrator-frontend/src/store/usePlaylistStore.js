@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import api from '../api/axios.js';
+import { API_PATHS } from '../constants/apiEndpoints.js';
 
 // Holds the playlist list, the selected playlist, and its tracks
 const usePlaylistStore = create((set, get) => ({
@@ -15,7 +16,7 @@ const usePlaylistStore = create((set, get) => ({
   fetchPlaylists: async () => {
     set({ loadingPlaylists: true, playlistError: null });
     try {
-      const res = await api.get('/api/playlists');
+      const res = await api.get(API_PATHS.PLAYLISTS);
       set({ playlists: res.data.playlists, loadingPlaylists: false });
     } catch (err) {
       set({
@@ -30,7 +31,7 @@ const usePlaylistStore = create((set, get) => ({
     if (get().selectedPlaylist?.id === playlist.id) return;
     set({ selectedPlaylist: playlist, loadingTracks: true, trackError: null, tracks: [] });
     try {
-      const res = await api.get(`/api/playlists/${playlist.id}/tracks`);
+      const res = await api.get(API_PATHS.PLAYLIST_ITEMS(playlist.id));
       set({ tracks: res.data.tracks, loadingTracks: false });
     } catch (err) {
       set({

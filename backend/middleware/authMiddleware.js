@@ -23,6 +23,7 @@ async function refreshAccessToken(req) {
   );
 
   const { access_token, expires_in, refresh_token } = response.data;
+  //console.log('[auth] Refreshed access token:', access_token);
   req.session.accessToken = access_token;
   req.session.tokenExpiresAt = Date.now() + expires_in * 1000;
   // Spotify may or may not rotate the refresh token

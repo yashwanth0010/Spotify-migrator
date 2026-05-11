@@ -5,7 +5,7 @@ export default function PlaylistItem({ playlist }) {
   const { selectedPlaylist, selectPlaylist } = usePlaylistStore();
   const isSelected = selectedPlaylist?.id === playlist.id;
   const imageUrl = playlist.images?.[0]?.url;
-  const trackCount = playlist.tracks?.total ?? 0;
+  const trackCount = playlist.items?.total ?? 0;
 
   return (
     <button

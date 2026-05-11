@@ -1,14 +1,6 @@
 import axios from 'axios';
 import crypto from 'crypto';
-
-const SPOTIFY_AUTH_URL = 'https://accounts.spotify.com/authorize';
-const SPOTIFY_TOKEN_URL = 'https://accounts.spotify.com/api/token';
-const SCOPES = [
-  'playlist-read-private',
-  'playlist-read-collaborative',
-  'user-read-private',
-  'user-read-email',
-].join(' ');
+import { SPOTIFY_AUTH_URL, SPOTIFY_TOKEN_URL, SPOTIFY_SCOPES } from '../constants/spotifyUrls.js';
 
 // Generates a CSRF state token, stores it in the session, and redirects to Spotify
 export function login(req, res) {
@@ -18,7 +10,7 @@ export function login(req, res) {
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: process.env.CLIENT_ID,
-    scope: SCOPES,
+    scope: SPOTIFY_SCOPES,
     redirect_uri: process.env.REDIRECT_URI,
     state,
   });
@@ -63,7 +55,7 @@ export async function callback(req, res) {
     );
 
     const { access_token, refresh_token, expires_in } = tokenResponse.data;
-
+    //console.log("[auth] access_token:", access_token);
     req.session.accessToken = access_token;
     req.session.refreshToken = refresh_token;
     req.session.tokenExpiresAt = Date.now() + expires_in * 1000;

@@ -18,10 +18,10 @@ export default function TrackList() {
           <img
             src={coverImage}
             alt={selectedPlaylist.name}
-            className="w-44 h-44 rounded-lg shadow-2xl object-cover flex-shrink-0"
+            className="flex-shrink-0 object-cover rounded-lg shadow-2xl w-44 h-44"
           />
         ) : (
-          <div className="w-44 h-44 rounded-lg bg-spotify-gray flex items-center justify-center flex-shrink-0 shadow-2xl">
+          <div className="flex items-center justify-center flex-shrink-0 rounded-lg shadow-2xl w-44 h-44 bg-spotify-gray">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               className="w-16 h-16 text-spotify-lightgray"
@@ -39,21 +39,21 @@ export default function TrackList() {
           </div>
         )}
 
-        <div className="flex flex-col gap-1 min-w-0">
-          <span className="text-xs uppercase tracking-widest text-spotify-lightgray font-semibold">
+        <div className="flex flex-col min-w-0 gap-1">
+          <span className="text-xs font-semibold tracking-widest uppercase text-spotify-lightgray">
             Playlist
           </span>
-          <h1 className="text-4xl font-bold text-white leading-tight truncate">
+          <h1 className="text-4xl font-bold leading-tight text-white truncate">
             {selectedPlaylist.name}
           </h1>
           {selectedPlaylist.description && (
             <p
-              className="text-spotify-lightgray text-sm mt-1"
+              className="mt-1 text-sm text-spotify-lightgray"
               dangerouslySetInnerHTML={{ __html: selectedPlaylist.description }}
             />
           )}
-          <p className="text-spotify-lightgray text-sm mt-1">
-            {selectedPlaylist.tracks?.total ?? 0} songs
+          <p className="mt-1 text-sm text-spotify-lightgray">
+            {selectedPlaylist.items?.total ?? 0} songs
           </p>
         </div>
       </div>
@@ -76,7 +76,7 @@ export default function TrackList() {
         )}
 
         {!loadingTracks && !trackError && tracks.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-spotify-lightgray gap-2">
+          <div className="flex flex-col items-center justify-center gap-2 py-16 text-spotify-lightgray">
             <p className="text-lg font-medium">This playlist is empty</p>
             <p className="text-sm">Add songs on Spotify to see them here.</p>
           </div>

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import api from '../api/axios.js';
+import { API_PATHS } from '../constants/apiEndpoints.js';
 
 // Global authentication state — shared across all components via Zustand
 const useAuthStore = create((set) => ({
@@ -9,7 +10,7 @@ const useAuthStore = create((set) => ({
   // Asks the backend whether the current browser session has a valid token
   checkAuth: async () => {
     try {
-      const res = await api.get('/auth/me');
+      const res = await api.get(API_PATHS.AUTH_ME);
       set({ authenticated: res.data.authenticated, loading: false });
     } catch {
       set({ authenticated: false, loading: false });
@@ -19,7 +20,7 @@ const useAuthStore = create((set) => ({
   // Calls the backend logout endpoint and clears local state
   logout: async () => {
     try {
-      await api.get('/auth/logout');
+      await api.get(API_PATHS.AUTH_LOGOUT);
     } finally {
       set({ authenticated: false });
     }

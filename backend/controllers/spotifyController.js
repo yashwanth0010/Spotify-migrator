@@ -1,8 +1,6 @@
 import axios from 'axios';
+import { SPOTIFY_API_BASE, SPOTIFY_PATHS } from '../constants/spotifyUrls.js';
 
-const SPOTIFY_API_BASE = 'https://api.spotify.com/v1';
-
-// Creates a pre-configured Axios instance authenticated with the session access token
 function createSpotifyClient(accessToken) {
   return axios.create({
     baseURL: SPOTIFY_API_BASE,
@@ -10,17 +8,28 @@ function createSpotifyClient(accessToken) {
   });
 }
 
+export async function getSpotifyMe(req, res, next) {
+  try {
+    const client = createSpotifyClient(req.session.accessToken);
+    const response = await client.get(SPOTIFY_PATHS.ME);
+    res.json(response.data);
+  } catch (err) {
+    const status = err.response?.status || 500;
+    const spotifyError = err.response?.data || { message: err.message };
+    res.status(status).json({ spotifyError, tokenPreview: req.session.accessToken?.slice(0, 20) });
+  }
+}
+
 // Fetches every page of the user's playlists and returns them in a single array
 export async function getPlaylists(req, res, next) {
   try {
     const client = createSpotifyClient(req.session.accessToken);
     const playlists = [];
-    let nextUrl = '/me/playlists?limit=50';
+    let nextUrl = `${SPOTIFY_PATHS.USER_PLAYLISTS}?limit=50`;
 
     while (nextUrl) {
       const response = await client.get(nextUrl);
       playlists.push(...response.data.items);
-      // Strip the base URL so we only pass the path to the next request
       nextUrl = response.data.next
         ? response.data.next.replace(SPOTIFY_API_BASE, '')
         : null;
@@ -35,7 +44,8 @@ export async function getPlaylists(req, res, next) {
   }
 }
 
-// Fetches every page of tracks for the given playlist ID and filters out null/local tracks
+// Fetches every page of tracks for the given playlist ID and filters out null/local tracks.
+// The /playlists/{id}/items endpoint wraps each entry under an "item" key (not "track").
 export async function getPlaylistTracks(req, res, next) {
   const { id } = req.params;
 
@@ -46,18 +56,18 @@ export async function getPlaylistTracks(req, res, next) {
   try {
     const client = createSpotifyClient(req.session.accessToken);
     const tracks = [];
-    // Request only the fields we actually display to keep payload small
     let nextUrl =
-      `/playlists/${id}/tracks?limit=100` +
-      `&fields=next,items(track(id,name,duration_ms,artists(name),album(name,images)))`;
+      `${SPOTIFY_PATHS.PLAYLIST_ITEMS(id)}?limit=50` +
+      `&fields=next,items(is_local,item(id,name,duration_ms,artists(name),album(name,images)))`;
 
     while (nextUrl) {
       const response = await client.get(nextUrl);
-      // Filter out null tracks (e.g. removed songs) and local files that have no id
+      // The items endpoint nests track data under "item", not "track".
+      // Filter out local files and null/removed tracks that have no id.
       const valid = response.data.items.filter(
-        (item) => item.track && item.track.id
+        (entry) => !entry.is_local && entry.item && entry.item.id
       );
-      tracks.push(...valid.map((item) => item.track));
+      tracks.push(...valid.map((entry) => entry.item));
       nextUrl = response.data.next
         ? response.data.next.replace(SPOTIFY_API_BASE, '')
         : null;
@@ -70,6 +80,9 @@ export async function getPlaylistTracks(req, res, next) {
     }
     if (err.response?.status === 429) {
       return res.status(429).json({ error: 'Rate limit exceeded. Please wait and try again.' });
+    }
+    if (err.response?.status === 403) {
+      return res.status(403).json({ error: 'Forbidden', spotifyError: err.response.data });
     }
     next(err);
   }

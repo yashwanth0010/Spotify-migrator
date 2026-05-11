@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/useAuthStore.js';
+import { API_PATHS } from '../constants/apiEndpoints.js';
 
 const ERROR_MESSAGES = {
   state_mismatch: 'Security check failed. Please try again.',
@@ -22,7 +23,7 @@ export default function LoginPage() {
   }, [authenticated, navigate]);
 
   function handleLogin() {
-    window.location.href = `${apiUrl}/auth/login`;
+    window.location.href = `${apiUrl}${API_PATHS.AUTH_LOGIN}`;
   }
 
   return (
