@@ -1,18 +1,13 @@
-import { useEffect } from 'react';
 import Sidebar from './Sidebar.jsx';
 import TrackList from './TrackList.jsx';
 import PlaylistGrid from './playlists/PlaylistGrid.jsx';
-import useAuthStore from '../store/useAuthStore.js';
 import usePlaylistStore from '../store/usePlaylistStore.js';
+import { useLogout } from '../hooks/auth/useLogout.js';
 
 // Root layout for authenticated users: fixed sidebar + scrollable track area
 export default function Dashboard() {
-  const { logout } = useAuthStore();
-  const { fetchPlaylists, selectedPlaylist } = usePlaylistStore();
-
-  useEffect(() => {
-    fetchPlaylists();
-  }, [fetchPlaylists]);
+  const { selectedPlaylist } = usePlaylistStore();
+  const { mutate: logout } = useLogout();
 
   return (
     <div className="flex h-screen bg-spotify-dark overflow-hidden">
@@ -41,11 +36,7 @@ export default function Dashboard() {
 
       {/* Main track view */}
       <main className="flex-1 overflow-y-auto bg-gradient-to-b from-spotify-gray/60 to-spotify-dark">
-        {selectedPlaylist ? (
-          <TrackList />
-        ) : (
-          <PlaylistGrid />
-        )}
+        {selectedPlaylist ? <TrackList /> : <PlaylistGrid />}
       </main>
     </div>
   );

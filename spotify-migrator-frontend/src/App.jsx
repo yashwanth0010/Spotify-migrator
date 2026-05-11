@@ -1,26 +1,19 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useEffect } from 'react';
 import LoginPage from './components/LoginPage.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import LoadingSpinner from './components/LoadingSpinner.jsx';
-import useAuthStore from './store/useAuthStore.js';
+import { useAuth } from './hooks/auth/useAuth.js';
 
 // Wraps routes that require an active Spotify session
 function PrivateRoute({ children }) {
-  const { authenticated, loading } = useAuthStore();
-  if (loading) return <LoadingSpinner fullscreen />;
-  return authenticated ? children : <Navigate to="/" replace />;
+  const { data, isLoading } = useAuth();
+  if (isLoading) return <LoadingSpinner fullscreen />;
+  return data?.authenticated ? children : <Navigate to="/" replace />;
 }
 
 export default function App() {
-  const { checkAuth, loading } = useAuthStore();
-
-  // Check session status once on mount
-  useEffect(() => {
-    checkAuth();
-  }, [checkAuth]);
-
-  if (loading) return <LoadingSpinner fullscreen />;
+  const { isLoading } = useAuth();
+  if (isLoading) return <LoadingSpinner fullscreen />;
 
   return (
     <Routes>

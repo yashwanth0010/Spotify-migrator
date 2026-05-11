@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import usePlaylistStore from '../../store/usePlaylistStore.js';
+import { usePlaylists } from '../../hooks/playlists/usePlaylists.js';
 import PlaylistCard from './PlaylistCard.jsx';
 import PlaylistActionModal from '../modals/PlaylistActionModal.jsx';
 
 // Grid of all user playlists; clicking a card opens the action modal
 export default function PlaylistGrid() {
-  const { playlists } = usePlaylistStore();
+  const { data: playlists = [] } = usePlaylists();
   const [activePlaylist, setActivePlaylist] = useState(null);
 
   return (

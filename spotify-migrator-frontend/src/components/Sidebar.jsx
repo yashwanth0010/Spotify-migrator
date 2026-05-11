@@ -1,14 +1,13 @@
-import usePlaylistStore from '../store/usePlaylistStore.js';
 import PlaylistItem from './PlaylistItem.jsx';
 import LoadingSpinner from './LoadingSpinner.jsx';
 import ErrorMessage from './ErrorMessage.jsx';
+import { usePlaylists } from '../hooks/playlists/usePlaylists.js';
 
 // Scrollable list of the user's playlists inside the sidebar
 export default function Sidebar() {
-  const { playlists, loadingPlaylists, playlistError, fetchPlaylists } =
-    usePlaylistStore();
+  const { data: playlists = [], isLoading, error, refetch } = usePlaylists();
 
-  if (loadingPlaylists) {
+  if (isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center">
         <LoadingSpinner />
@@ -16,10 +15,13 @@ export default function Sidebar() {
     );
   }
 
-  if (playlistError) {
+  if (error) {
     return (
       <div className="p-4">
-        <ErrorMessage message={playlistError} onRetry={fetchPlaylists} />
+        <ErrorMessage
+          message={error.response?.data?.error || 'Failed to load playlists.'}
+          onRetry={refetch}
+        />
       </div>
     );
   }

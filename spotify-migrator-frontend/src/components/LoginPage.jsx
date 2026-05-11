@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import useAuthStore from '../store/useAuthStore.js';
+import { useAuth } from '../hooks/auth/useAuth.js';
 import { API_PATHS } from '../constants/apiEndpoints.js';
 
 const ERROR_MESSAGES = {
@@ -12,15 +12,15 @@ const ERROR_MESSAGES = {
 // Full-screen Spotify-themed login page
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
-  const { authenticated } = useAuthStore();
+  const { data } = useAuth();
   const navigate = useNavigate();
   const error = searchParams.get('error');
   const apiUrl = import.meta.env.VITE_API_URL;
 
   // If the user already has a session, skip the login page
   useEffect(() => {
-    if (authenticated) navigate('/dashboard', { replace: true });
-  }, [authenticated, navigate]);
+    if (data?.authenticated) navigate('/dashboard', { replace: true });
+  }, [data?.authenticated, navigate]);
 
   function handleLogin() {
     window.location.href = `${apiUrl}${API_PATHS.AUTH_LOGIN}`;
@@ -29,7 +29,6 @@ export default function LoginPage() {
   return (
     <div className="flex items-center justify-center min-h-screen bg-spotify-dark">
       <div className="flex flex-col items-center gap-8 p-12 bg-spotify-gray rounded-2xl shadow-2xl max-w-md w-full mx-4">
-        {/* Spotify logo mark */}
         <svg
           viewBox="0 0 24 24"
           className="w-20 h-20 fill-spotify-green"

@@ -2,19 +2,18 @@ import usePlaylistStore from '../store/usePlaylistStore.js';
 
 // Single playlist row in the sidebar; highlights when selected
 export default function PlaylistItem({ playlist }) {
-  const { selectedPlaylist, selectPlaylist } = usePlaylistStore();
+  const { selectedPlaylist, setSelectedPlaylist } = usePlaylistStore();
   const isSelected = selectedPlaylist?.id === playlist.id;
   const imageUrl = playlist.images?.[0]?.url;
   const trackCount = playlist.items?.total ?? 0;
 
   return (
     <button
-      onClick={() => selectPlaylist(playlist)}
+      onClick={() => setSelectedPlaylist(playlist)}
       className={`w-full flex items-center gap-3 px-4 py-3 hover:bg-white/10 transition-colors text-left ${
         isSelected ? 'bg-white/10' : ''
       }`}
     >
-      {/* Playlist cover or placeholder */}
       {imageUrl ? (
         <img
           src={imageUrl}

@@ -1,11 +1,5 @@
 import * as XLSX from 'xlsx';
-import api from '../api/axios.js';
-import { API_PATHS } from '../constants/apiEndpoints.js';
-
-const fetchPlaylistTracks = async (playlistId) => {
-  const res = await api.get(API_PATHS.PLAYLIST_ITEMS(playlistId));
-  return res.data.tracks;
-};
+import { getPlaylistTracks } from '../api/services/playlistService.js';
 
 const toMinSec = (ms) => {
   const mins = Math.floor(ms / 60000);
@@ -65,7 +59,7 @@ export const EXPORT_FORMATS = [
 ];
 
 export const downloadPlaylistDetails = async (playlist, format) => {
-  const tracks = await fetchPlaylistTracks(playlist.id);
+  const tracks = await getPlaylistTracks(playlist.id);
   const rows = toRows(tracks);
   const filename = sanitizeFilename(playlist.name) + '_tracks';
 

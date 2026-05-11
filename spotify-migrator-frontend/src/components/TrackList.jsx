@@ -1,4 +1,5 @@
 import usePlaylistStore from '../store/usePlaylistStore.js';
+import { usePlaylistTracks } from '../hooks/playlists/usePlaylistTracks.js';
 import TrackCard from './TrackCard.jsx';
 import LoadingSpinner from './LoadingSpinner.jsx';
 import ErrorMessage from './ErrorMessage.jsx';
@@ -9,8 +10,13 @@ function stripHtml(html) {
 
 // Playlist header banner + scrollable list of tracks
 export default function TrackList() {
-  const { selectedPlaylist, tracks, loadingTracks, trackError, selectPlaylist } =
-    usePlaylistStore();
+  const { selectedPlaylist } = usePlaylistStore();
+  const {
+    data: tracks = [],
+    isLoading,
+    error,
+    refetch,
+  } = usePlaylistTracks(selectedPlaylist?.id);
 
   const coverImage = selectedPlaylist?.images?.[0]?.url;
 
@@ -63,31 +69,30 @@ export default function TrackList() {
 
       {/* Track content area */}
       <div className="px-6 pb-10">
-        {loadingTracks && (
+        {isLoading && (
           <div className="flex justify-center py-16">
             <LoadingSpinner />
           </div>
         )}
 
-        {trackError && !loadingTracks && (
+        {error && !isLoading && (
           <div className="py-8">
             <ErrorMessage
-              message={trackError}
-              onRetry={() => selectPlaylist(selectedPlaylist)}
+              message={error.response?.data?.error || 'Failed to load tracks.'}
+              onRetry={refetch}
             />
           </div>
         )}
 
-        {!loadingTracks && !trackError && tracks.length === 0 && (
+        {!isLoading && !error && tracks.length === 0 && (
           <div className="flex flex-col items-center justify-center gap-2 py-16 text-spotify-lightgray">
             <p className="text-lg font-medium">This playlist is empty</p>
             <p className="text-sm">Add songs on Spotify to see them here.</p>
           </div>
         )}
 
-        {!loadingTracks && tracks.length > 0 && (
+        {!isLoading && tracks.length > 0 && (
           <>
-            {/* Column header row */}
             <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr_4rem] gap-3 px-4 py-2 border-b border-white/10 mb-1 text-spotify-lightgray text-xs uppercase tracking-wider">
               <span className="text-center">#</span>
               <span>Title</span>
@@ -95,7 +100,6 @@ export default function TrackList() {
               <span>Artist</span>
               <span className="text-right">Time</span>
             </div>
-
             <div>
               {tracks.map((track, index) => (
                 <TrackCard key={`${track.id}-${index}`} track={track} index={index + 1} />
