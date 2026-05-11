@@ -13,6 +13,7 @@ export function login(req, res) {
     scope: SPOTIFY_SCOPES,
     redirect_uri: process.env.REDIRECT_URI,
     state,
+    show_dialog: 'true',
   });
 
   res.redirect(`${SPOTIFY_AUTH_URL}?${params.toString()}`);
@@ -70,6 +71,7 @@ export async function callback(req, res) {
 // Destroys the server-side session
 export function logout(req, res) {
   req.session.destroy(() => {
+    res.clearCookie('connect.sid');
     res.json({ success: true });
   });
 }
