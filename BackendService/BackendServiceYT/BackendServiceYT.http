@@ -1,0 +1,6 @@
+@BackendServiceYT_HostAddress = http://localhost:5287
+
+GET {{BackendServiceYT_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
