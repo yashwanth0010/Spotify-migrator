@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wsl -d Ubuntu-20.04 -- bash -c \"node --version && npm --version && which nvm 2>/dev/null || echo 'nvm not found'\")"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+http://:80 {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	@backend path /api/* /auth/* /song/*
+	handle @backend {
+		reverse_proxy backend:3001 {
+			transport http {
+				response_header_timeout 5m
+			}
+		}
+	}
+
+	handle {
+		root * /srv
+		encode zstd gzip
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Internal container health check, with no published host port.
+http://:8081 {
+	respond /healthz "OK" 200
+}
