@@ -7,6 +7,6 @@ namespace BackendServiceYT.Services
     /// </summary>
     public interface IMusicDownloadService
     {
-        Task<string> DownloadFirstAsync(MusicName musicName);
+        Task<string> DownloadFirstAsync(MusicName musicName, CancellationToken cancellationToken = default);
     }
 }

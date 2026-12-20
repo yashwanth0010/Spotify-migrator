@@ -5,6 +5,8 @@
     /// </summary>
     public class MusicName
     {
-        public string Name { get; set; }
+        public const int MaxLength = 200;
+
+        public string Name { get; set; } = string.Empty;
     }
 }

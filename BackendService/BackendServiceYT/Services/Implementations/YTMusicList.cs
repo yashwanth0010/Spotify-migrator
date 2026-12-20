@@ -1,12 +1,14 @@
 ﻿using BackendServiceYT.Models;
 using System.Diagnostics;
+using BackendServiceYT.Configuration;
+using Microsoft.Extensions.Options;
 using BackendServiceYT.Services;
 namespace BackendServiceYT.Services.Implementations
 {
     /// <summary>
     /// This class contains methods related to Get Music infos.
     /// </summary>
-    public class YTMusicList : IYTMusicList
+    public class YTMusicList(IOptions<YouTubeOptions> options) : IYTMusicList
     {
         /// <summary>
         /// This method is used to search youtube urls of music searched. Returns List of urls.
@@ -19,7 +21,7 @@ namespace BackendServiceYT.Services.Implementations
         {
             var startInfo = new ProcessStartInfo
             {
-                FileName = "/snap/bin/yt-dlp",
+                FileName = options.Value.ExecutablePath,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,

@@ -1,6 +1,7 @@
 @BackendServiceYT_HostAddress = http://localhost:5287
 
-GET {{BackendServiceYT_HostAddress}}/weatherforecast/
+GET {{BackendServiceYT_HostAddress}}/api/YT/date
 Accept: application/json
+Authorization: Bearer {{$env YT_SERVICE_API_KEY}}
 
 ###

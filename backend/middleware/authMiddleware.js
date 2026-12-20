@@ -31,7 +31,7 @@ async function refreshAccessToken(req) {
 
 // Ensures the request has a valid, non-expired access token before proceeding
 export async function requireAuth(req, res, next) {
-  if (!req.session.accessToken) {
+  if (!req.session?.accessToken) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
 

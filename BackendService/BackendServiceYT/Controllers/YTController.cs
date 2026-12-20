@@ -68,7 +68,7 @@ namespace BackendServiceYT.Controllers
         public async Task<IActionResult> Search([FromQuery] string q)
         {
             MusicName musicName = new MusicName { Name = q };
-            if (string.IsNullOrWhiteSpace(musicName.Name) || musicName.Name.Length > 200)
+            if (string.IsNullOrWhiteSpace(musicName.Name) || musicName.Name.Length > MusicName.MaxLength)
             {
                 return BadRequest("Invalid search query");
             }
@@ -89,18 +89,18 @@ namespace BackendServiceYT.Controllers
         }
 
         /// <summary>
-        /// This method is ised to download music to Local system drive. Parameter is music name. Returns filename if success.
+        /// This method is used to download music to Local system drive. Parameter is music name. Returns filename if success.
         /// </summary>
         /// <param name="q"></param>
         /// <returns></returns>
         [HttpPost("local")]
-        public async Task<IActionResult> DownloadLocal([FromQuery] string q)
+        public async Task<IActionResult> DownloadLocal([FromQuery] string q, CancellationToken cancellationToken)
         {
             MusicName musicName = new MusicName { Name = q };
-            if (string.IsNullOrWhiteSpace(musicName.Name) || musicName.Name.Length > 200)
+            if (string.IsNullOrWhiteSpace(musicName.Name) || musicName.Name.Length > MusicName.MaxLength)
                 return BadRequest("Invalid search query");
 
-            string filePath = await _musicDownloadService.DownloadFirstAsync(musicName);
+            string filePath = await _musicDownloadService.DownloadFirstAsync(musicName, cancellationToken);
 
             return Ok(new
             {
@@ -108,6 +108,40 @@ namespace BackendServiceYT.Controllers
                 fileName = Path.GetFileName(filePath),
                 size = new FileInfo(filePath).Length
             });
+        }
+
+        /// <summary>
+        /// This method is used to download music to users browser. Parameter is music name. Returns the blob for the song.
+        /// </summary>
+        /// <param name="q"></param>
+        /// <returns></returns>
+        [HttpGet("download")]
+        public async Task<IActionResult> DownloadBrowser([FromQuery] string q, CancellationToken cancellationToken)
+        {
+            MusicName musicName = new MusicName { Name = q };
+            if (string.IsNullOrWhiteSpace(musicName.Name) || musicName.Name.Length > MusicName.MaxLength)
+                return BadRequest("Invalid search query");
+
+            string filePath = await _musicDownloadService.DownloadFirstAsync(musicName, cancellationToken);
+
+            try
+            {
+                var stream = new FileStream(
+                    filePath,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.Read,
+                    bufferSize: 65536,
+                    options: FileOptions.Asynchronous | FileOptions.DeleteOnClose
+                );
+
+                return File(stream, "audio/mpeg", "audio.mp3");
+            }
+            catch
+            {
+                System.IO.File.Delete(filePath);
+                throw;
+            }
         }
     }
 }

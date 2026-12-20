@@ -7,11 +7,17 @@ import usePlaylistStore from '../store/usePlaylistStore.js';
 // Root layout for authenticated users: fixed sidebar + scrollable track area
 export default function Dashboard() {
   const { logout } = useAuthStore();
-  const { fetchPlaylists, selectedPlaylist } = usePlaylistStore();
+  const { fetchPlaylists, selectedPlaylist, reset } = usePlaylistStore();
 
   useEffect(() => {
     fetchPlaylists();
-  }, [fetchPlaylists]);
+    return reset;
+  }, [fetchPlaylists, reset]);
+
+  function handleLogout() {
+    reset();
+    logout();
+  }
 
   return (
     <div className="flex h-screen bg-spotify-dark overflow-hidden">
@@ -29,7 +35,7 @@ export default function Dashboard() {
             <span className="text-white font-bold text-sm tracking-wide">Your Library</span>
           </div>
           <button
-            onClick={logout}
+            onClick={handleLogout}
             className="text-spotify-lightgray hover:text-white text-xs transition-colors py-1 px-2 rounded hover:bg-white/10"
           >
             Logout
@@ -41,7 +47,7 @@ export default function Dashboard() {
       {/* Main track view */}
       <main className="flex-1 overflow-y-auto bg-gradient-to-b from-spotify-gray/60 to-spotify-dark">
         {selectedPlaylist ? (
-          <TrackList />
+          <TrackList key={selectedPlaylist.id} />
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-spotify-lightgray gap-4">
             <svg

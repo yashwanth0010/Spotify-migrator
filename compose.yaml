@@ -1,0 +1,85 @@
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  init: true
+  stop_grace_period: 30s
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  frontend:
+    <<: *service-defaults
+    build:
+      context: ./spotify-migrator-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - web
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8081/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  backend:
+    <<: *service-defaults
+    cap_drop:
+      - ALL
+    build:
+      context: ./backend
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      FRONTEND_URL: http://${EC2_PUBLIC_IP:?Set EC2_PUBLIC_IP in .env.production}
+      SPOTIFY_LOGIN_ENABLED: "false"
+      YT_SERVICE_BASE_URL: http://backend-service-yt:8080
+      YT_SERVICE_API_KEY: ${YT_SERVICE_API_KEY:?Set YT_SERVICE_API_KEY in .env.production}
+    depends_on:
+      backend-service-yt:
+        condition: service_healthy
+    networks:
+      - web
+      - downloads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  backend-service-yt:
+    <<: *service-defaults
+    cap_drop:
+      - ALL
+    pids_limit: ${DOWNLOAD_PIDS_LIMIT:-512}
+    build:
+      context: ./BackendService/BackendServiceYT
+    environment:
+      YT_SERVICE_API_KEY: ${YT_SERVICE_API_KEY:?Set YT_SERVICE_API_KEY in .env.production}
+    volumes:
+      - audio_files:/home/yash/audioFiles
+    networks:
+      - downloads
+    healthcheck:
+      # The protected endpoint must return 401 for a request without credentials.
+      # This checks the live application without passing secrets to the health command.
+      test: ["CMD-SHELL", "test -x \"$$YouTube__ExecutablePath\" && test -w \"$$YouTube__DownloadDirectory\" && test \"$$(curl -sS --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/YT/date)\" = 401"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+networks:
+  web:
+  downloads:
+
+volumes:
+  audio_files:

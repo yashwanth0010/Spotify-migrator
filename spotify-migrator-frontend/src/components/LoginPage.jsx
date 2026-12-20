@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/useAuthStore.js';
+import { downloadSong, MAX_SONG_QUERY_LENGTH } from '../api/download.js';
+import DownloadOverlay from './DownloadOverlay.jsx';
 
 const ERROR_MESSAGES = {
   state_mismatch: 'Security check failed. Please try again.',
@@ -15,18 +17,43 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const error = searchParams.get('error');
   const apiUrl = import.meta.env.VITE_API_URL;
+  const [query, setQuery] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
+  const downloadRequest = useRef(null);
 
   // If the user already has a session, skip the login page
   useEffect(() => {
     if (authenticated) navigate('/dashboard', { replace: true });
   }, [authenticated, navigate]);
 
+  useEffect(() => () => downloadRequest.current?.abort(), []);
+
   function handleLogin() {
     window.location.href = `${apiUrl}/auth/login`;
   }
 
+  async function handleDownload(event) {
+    event.preventDefault();
+    if (!query.trim() || downloadRequest.current) return;
+
+    const controller = new AbortController();
+    downloadRequest.current = controller;
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      await downloadSong(query, { signal: controller.signal });
+    } catch (error) {
+      if (!controller.signal.aborted) setDownloadError(error.message);
+    } finally {
+      downloadRequest.current = null;
+      if (!controller.signal.aborted) setDownloading(false);
+    }
+  }
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-spotify-dark">
+    <div className="flex items-center justify-center min-h-screen bg-spotify-dark py-8">
+      {downloading && <DownloadOverlay />}
       <div className="flex flex-col items-center gap-8 p-12 bg-spotify-gray rounded-2xl shadow-2xl max-w-md w-full mx-4">
         {/* Spotify logo mark */}
         <svg
@@ -51,16 +78,51 @@ export default function LoginPage() {
           </div>
         )}
 
+       <div className="relative group w-full">
         <button
+          disabled
           onClick={handleLogin}
-          className="w-full bg-spotify-green hover:bg-green-400 active:scale-95 text-black font-bold py-4 px-8 rounded-full text-base transition-all duration-150"
+          className="w-full bg-spotify-green opacity-50 pointer-events-none text-black font-bold py-4 px-8 rounded-full text-base"
         >
           Login with Spotify
         </button>
 
+        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-gray-800 text-white text-sm px-3 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+          Login not available now Because of licensing issues. Use Without Login Download feature.
+        </span>
+      </div>
+
         <p className="text-spotify-lightgray text-xs text-center">
           By logging in, you grant read-only access to your playlists.
         </p>
+
+        <form onSubmit={handleDownload} className="w-full border-t border-white/10 pt-6 flex flex-col gap-3">
+          <label htmlFor="song-query" className="text-white font-semibold text-sm">
+            Download a song without signing in
+          </label>
+          <input
+            id="song-query"
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setDownloadError('');
+            }}
+            maxLength={MAX_SONG_QUERY_LENGTH}
+            placeholder="Enter a song title"
+            disabled={downloading}
+            required
+            className="w-full rounded-lg bg-spotify-dark border border-white/20 focus:border-spotify-green focus:outline-none px-4 py-3 text-sm text-white placeholder:text-spotify-lightgray disabled:opacity-60"
+          />
+          <button
+            type="submit"
+            disabled={!query.trim() || downloading}
+            className="w-full rounded-full border border-spotify-green text-spotify-green hover:bg-spotify-green/10 font-bold py-3 px-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {downloading ? 'Downloading…' : 'Download MP3'}
+          </button>
+          {downloadError && <p role="alert" className="text-red-400 text-sm">{downloadError}</p>}
+        </form>
       </div>
     </div>
   );

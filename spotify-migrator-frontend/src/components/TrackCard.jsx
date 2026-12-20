@@ -7,7 +7,7 @@ function formatDuration(ms) {
 }
 
 // Single track row showing index, cover thumbnail, title, album, artist, and duration
-export default function TrackCard({ track, index }) {
+export default function TrackCard({ track, index, selected, onSelectionChange, selectionDisabled }) {
   // Prefer the smallest image (index 2) to keep the list snappy; fall back to largest
   const albumThumb =
     track.album?.images?.[2]?.url ?? track.album?.images?.[0]?.url ?? null;
@@ -16,7 +16,15 @@ export default function TrackCard({ track, index }) {
   const duration = formatDuration(track.duration_ms);
 
   return (
-    <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr_4rem] gap-3 items-center px-4 py-2 rounded-md hover:bg-white/10 group transition-colors">
+    <div className="grid grid-cols-[1.5rem_2.5rem_1fr_1fr_1fr_4rem] gap-3 items-center px-4 py-2 rounded-md hover:bg-white/10 group transition-colors">
+      <input
+        type="checkbox"
+        checked={selected}
+        onChange={onSelectionChange}
+        disabled={selectionDisabled}
+        aria-label={`Select ${track.name}, track ${index}`}
+        className="w-4 h-4 accent-spotify-green cursor-pointer disabled:cursor-not-allowed"
+      />
       {/* Row number */}
       <span className="text-spotify-lightgray text-sm text-center select-none">
         {index}

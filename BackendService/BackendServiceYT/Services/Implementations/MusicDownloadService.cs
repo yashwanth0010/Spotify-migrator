@@ -1,22 +1,26 @@
 ﻿using BackendServiceYT.Models;
 using BackendServiceYT.Services;
 using System.Diagnostics;
+using BackendServiceYT.Configuration;
+using Microsoft.Extensions.Options;
 namespace BackendServiceYT.Services.Implementations
 {
     /// <summary>
     /// This class contains methods used to Download for music.
     /// </summary>
-    public class MusicDownloadService : IMusicDownloadService
+    public class MusicDownloadService(IOptions<YouTubeOptions> options) : IMusicDownloadService
     {
         /// <summary>
         /// Thi method is used to Download the music searched to local system drive.
         /// </summary>
         /// <param name="musicName"></param>
         /// <returns></returns>
-        public async Task<string> DownloadFirstAsync(MusicName musicName)
+        public async Task<string> DownloadFirstAsync(MusicName musicName, CancellationToken cancellationToken = default)
         {
 
-            string directory = Path.Combine("/home/yash","audioFiles/");
+            cancellationToken.ThrowIfCancellationRequested();
+            string directory = options.Value.DownloadDirectory;
+            Directory.CreateDirectory(directory);
             // Unique filename to avoid concurrent request conflicts
             string id = Guid.NewGuid().ToString();
 
@@ -26,7 +30,7 @@ namespace BackendServiceYT.Services.Implementations
 
             var startInfo = new ProcessStartInfo
             {
-                FileName = "/snap/bin/yt-dlp",
+                FileName = options.Value.ExecutablePath,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -54,8 +58,31 @@ namespace BackendServiceYT.Services.Implementations
                 var errorTask =
                     process.StandardError.ReadToEndAsync();
 
-                await process.WaitForExitAsync();
-                var output = await outputTask;
+                try
+                {
+                    await process.WaitForExitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    if (!process.HasExited)
+                    {
+                        try
+                        {
+                            process.Kill(entireProcessTree: true);
+                        }
+                        catch (InvalidOperationException) when (process.HasExited)
+                        {
+                            // The process exited before it could be terminated.
+                        }
+                    }
+
+                    await process.WaitForExitAsync();
+                    await Task.WhenAll(outputTask, errorTask);
+                    throw;
+                }
+
+                await outputTask;
+                cancellationToken.ThrowIfCancellationRequested();
                 var error = await errorTask;
 
                 if (process.ExitCode != 0)
